@@ -1,0 +1,122 @@
+﻿@model CooperativaElProgreso.Models.SolicitudCredito
+@{
+    ViewData["Title"] = "Nueva Solicitud de Crédito";
+}
+
+<div class="container py-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="mb-0">Solicitud de Crédito</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary">Volver al listado</a>
+    </div>
+
+    <p class="text-muted">Los campos marcados con <strong class="text-danger">*</strong> son obligatorios.</p>
+
+    <!-- Requerimiento expreso del cliente: Cuota estimada grande y con buen contraste -->
+    <div class="card bg-dark text-white text-center p-3 mb-4 shadow-sm border-warning border-2">
+        <div class="small text-uppercase tracking-wide text-warning fw-bold">Cuota estimada mensual</div>
+        <div id="cuotaEstimadaDisplay" class="display-4 fw-bold text-white">Bs 0,00</div>
+        <div class="small text-light opacity-75">Calculado automáticamente (Monto ÷ Plazo)</div>
+    </div>
+
+    <form asp-action="Create" method="post" class="card p-3 p-md-4 shadow-sm">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <h5 class="border-bottom pb-2 mb-3 text-primary">1. Datos del Socio</h5>
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-6">
+                <label asp-for="Socio" class="form-label fw-bold"></label>
+                <input asp-for="Socio" class="form-control form-control-lg" placeholder="Ej: Ana María Pérez" />
+                <span asp-validation-for="Socio" class="text-danger small d-block mt-1"></span>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <label asp-for="CedulaIdentidad" class="form-label fw-bold"></label>
+                <input asp-for="CedulaIdentidad" class="form-control form-control-lg" inputmode="numeric" placeholder="Ej: 7845123 (5 a 8 dígitos)" />
+                <span asp-validation-for="CedulaIdentidad" class="text-danger small d-block mt-1"></span>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <label asp-for="IngresoMensual" class="form-label fw-bold"></label>
+                <input asp-for="IngresoMensual" type="number" step="0.01" class="form-control form-control-lg" placeholder="Ej: 3500.50" />
+                <span asp-validation-for="IngresoMensual" class="text-danger small d-block mt-1"></span>
+            </div>
+        </div>
+
+        <h5 class="border-bottom pb-2 mb-3 text-primary">2. Detalles del Crédito</h5>
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-4">
+                <label asp-for="TipoCredito" class="form-label fw-bold"></label>
+                <select asp-for="TipoCredito" class="form-select form-select-lg">
+                    <option value="">-- Seleccione --</option>
+                    <option value="Consumo">Consumo</option>
+                    <option value="Vivienda">Vivienda</option>
+                    <option value="Microcrédito">Microcrédito</option>
+                </select>
+                <span asp-validation-for="TipoCredito" class="text-danger small d-block mt-1"></span>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <label asp-for="MontoSolicitado" class="form-label fw-bold"></label>
+                <input asp-for="MontoSolicitado" id="montoInput" type="number" step="0.01" class="form-control form-control-lg" placeholder="500 a 50000" />
+                <span asp-validation-for="MontoSolicitado" class="text-danger small d-block mt-1"></span>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <label asp-for="PlazoMeses" class="form-label fw-bold"></label>
+                <input asp-for="PlazoMeses" id="plazoInput" type="number" step="1" class="form-control form-control-lg" placeholder="6 a 36 meses" />
+                <span asp-validation-for="PlazoMeses" class="text-danger small d-block mt-1"></span>
+            </div>
+
+            <div class="col-12" id="grupoGarante">
+                <label asp-for="Garante" class="form-label fw-bold">
+                    Garante <span id="garanteReqBadge" class="badge bg-warning text-dark d-none">Obligatorio (&gt; Bs 20 000)</span>
+                </label>
+                <input asp-for="Garante" class="form-control form-control-lg" placeholder="Nombre completo del garante (obligatorio si el monto supera Bs 20 000)" />
+                <span asp-validation-for="Garante" class="text-danger small d-block mt-1"></span>
+            </div>
+        </div>
+
+        <div class="form-check mb-4">
+            <input asp-for="AceptaCondiciones" class="form-check-input" style="transform: scale(1.2); margin-right: 8px;" />
+            <label asp-for="AceptaCondiciones" class="form-check-label fw-bold"></label>
+            <span asp-validation-for="AceptaCondiciones" class="text-danger small d-block mt-1"></span>
+        </div>
+
+        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+            <button type="submit" class="btn btn-primary btn-lg px-5">Guardar Solicitud</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const montoInput = document.getElementById('montoInput');
+        const plazoInput = document.getElementById('plazoInput');
+        const cuotaDisplay = document.getElementById('cuotaEstimadaDisplay');
+        const garanteBadge = document.getElementById('garanteReqBadge');
+
+        function actualizarCuotaYGarante() {
+            const monto = parseFloat(montoInput.value) || 0;
+            const plazo = parseInt(plazoInput.value) || 0;
+
+            if (monto > 0 && plazo > 0) {
+                const cuota = monto / plazo;
+                cuotaDisplay.textContent = 'Bs ' + cuota.toLocaleString('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } else {
+                cuotaDisplay.textContent = 'Bs 0,00';
+            }
+
+            // Resalta visualmente si el garante es obligatorio
+            if (monto > 20000) {
+                garanteBadge.classList.remove('d-none');
+            } else {
+                garanteBadge.classList.add('d-none');
+            }
+        }
+
+        montoInput.addEventListener('input', actualizarCuotaYGarante);
+        plazoInput.addEventListener('input', actualizarCuotaYGarante);
+        actualizarCuotaYGarante();
+    </script>
+}
